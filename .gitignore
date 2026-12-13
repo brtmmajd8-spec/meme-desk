@@ -1,0 +1,13 @@
+node_modules/
+dist/
+web/dist/
+web/node_modules/
+.env
+.env.*
+!.env.example
+secrets/
+/data/
+state/
+*.pem
+*.log
+.DS_Store

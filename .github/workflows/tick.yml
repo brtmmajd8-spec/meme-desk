@@ -1,0 +1,99 @@
+name: paper tick
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+# Schedule and manual runs only. Commits go to the state branch, so this
+# workflow cannot retrigger itself.
+concurrency:
+  group: meme-desk-tick
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Restore paper state
+        run: |
+          set -euo pipefail
+          mkdir -p data
+          git fetch origin state || true
+          if git rev-parse --verify --quiet origin/state >/dev/null; then
+            git checkout origin/state -- state/desk.sqlite
+            mkdir -p data
+            cp state/desk.sqlite data/desk.sqlite
+          else
+            echo "No state branch yet. Starting from the USDT migration balance."
+          fi
+
+      - name: Paper tick
+        env:
+          TRADING_MODE: paper
+          PAPER_ONLY: "true"
+          ALLOW_LIVE_TRADING: "false"
+          DATA_SOURCE: free
+          TICK_MS: "270000"
+          MARK_EVERY_MS: "15000"
+          DATA_DIR: data
+          SITE_DIR: web/public/data
+        run: npm run tick
+
+      - name: Commit state branch
+        run: bash scripts/publish-state.sh
+
+      - name: Build site
+        env:
+          VITE_BASE: /meme-desk/
+        run: npm run build --prefix web
+
+      - name: Try to enable GitHub Pages
+        id: pages-enable
+        continue-on-error: true
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Pages enablement needs the owner
+        if: steps.pages-enable.outcome != 'success'
+        run: |
+          echo "configure-pages could not enable GitHub Pages with GITHUB_TOKEN."
+          echo "The owner must open Settings → Pages → Build and deployment → Source: GitHub Actions."
+          echo "Retrying configure-pages without enablement in case Pages is already on."
+
+      - name: Configure GitHub Pages
+        if: steps.pages-enable.outcome != 'success'
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+      - name: Deploy GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
