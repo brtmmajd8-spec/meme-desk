@@ -1,0 +1,19 @@
+services:
+  meme-desk:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    env_file:
+      - .env
+    environment:
+      HOST: 0.0.0.0
+      DATA_DIR: /data
+      DATA_SOURCE: free
+      TRADING_MODE: paper
+      PAPER_ONLY: "true"
+      ALLOW_LIVE_TRADING: "false"
+    volumes:
+      - desk-data:/data
+volumes:
+  desk-data:

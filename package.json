@@ -1,0 +1,37 @@
+{
+  "name": "meme-desk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "web"
+  ],
+  "description": "Paper-only Solana meme-coin desk. Quotes use the keyless Jupiter order API. No live trading and no wallet keys.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "tsx src/server/index.ts",
+    "start": "node dist/server/index.js",
+    "build": "tsc -p tsconfig.json && npm run build --prefix web",
+    "typecheck": "tsc -p tsconfig.json --noEmit && npm run typecheck --prefix web",
+    "test": "vitest run",
+    "tick": "tsx src/tick.ts",
+    "demo": "DATA_SOURCE=replay TRADING_MODE=paper PAPER_ONLY=true tsx src/server/index.ts"
+  },
+  "dependencies": {
+    "@fastify/compress": "^8.3.1",
+    "@fastify/static": "^8.2.0",
+    "@solana/web3.js": "^1.98.4",
+    "bs58": "^6.0.0",
+    "dotenv": "^16.4.7",
+    "fastify": "^5.6.1",
+    "undici": "^7.16.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}
